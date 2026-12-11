@@ -15,9 +15,9 @@
 
 - **Claude Code** reads local session logs from their default location.
 - **Codex** reads local session rollouts from their default location.
-- **OpenCode** connects to a local service with a compatible session API and service descriptor.
+- **OpenCode** reads session activity from its local SQLite database on macOS. On Windows, it connects to a local service with a compatible session API and service descriptor.
 
-Use local terminals in Herdr Desktop on native Windows. The package was checked with Herdr Desktop 0.1.21.
+Use local macOS or native Windows terminals and the agents’ default data locations. The package was checked with Herdr Desktop 0.1.21.
 
 ## Install
 
@@ -33,16 +33,16 @@ Node.js is required only for this integration. Set Claude Code's `statusLine` to
 {
   "statusLine": {
     "type": "command",
-    "command": "node \"C:/path/to/herdr-app/mods/work-map/statusline.mjs\""
+    "command": "node \"/path/to/herdr-app/mods/work-map/statusline.mjs\""
   }
 }
 ```
 
-The status line writes the rate-limit percentages and reset times received from Claude Code to `~/.claude/work-map-rate.json`. The two rings show these snapshots for one account per Windows user.
+The status line writes the rate-limit percentages and reset times received from Claude Code to `~/.claude/work-map-rate.json`. The two rings show these snapshots for one account per OS user.
 
 ## Local access
 
-Work Map reads local agent transcripts and session metadata, queries the Windows process table through PowerShell, and sends authenticated HTTP requests to the OpenCode loopback service when that adapter is in use. The service credential stays in memory. Activity and command summaries can appear in the panel. The optional Claude Code status line writes only rate-limit data and its timestamp.
+Work Map reads local agent transcripts and session metadata. On macOS, it uses the system `ps` command and queries the default Codex and OpenCode SQLite databases in read-only mode. On Windows, it uses PowerShell and sends authenticated HTTP requests to the OpenCode loopback service when that adapter is in use. The service credential stays in memory. Activity and command summaries can appear in the panel. The optional Claude Code status line writes only rate-limit data and its timestamp.
 
 ## Gallery package
 

@@ -53,7 +53,7 @@ export default class WorkMap extends View {
     cx.timer.every(1000, (cx) => this.tick(cx));
     // Marching dashes need redraws; only while something moves and the panel is shown.
     cx.timer.every(90, (cx) => { if (!stale() && this.animating && this.shown()) cx.notify(); });
-    this.tick(cx);
+    this.tick(cx, true);
   }
 
   get entry() { return this.term ? this.cache.get(this.term) ?? null : null; }
@@ -70,16 +70,17 @@ export default class WorkMap extends View {
   // The focused terminal, when an agent we can read runs in it; otherwise nothing (the panel clears).
   pick() {
     const focus = focused();
-    if (appWindow()?.platform !== "windows") return null;
-    if (spaces().find((space) => space.id === focus?.space)?.machine) return null;
-    if (focus?.cwd?.startsWith("/")) return null; // a WSL terminal has a Unix working directory
+    const platform = appWindow()?.platform;
+    if (platform !== "windows" && platform !== "macos") return null;
     const f = focus?.terminal;
+    if (!f || f.includes("/") || spaces().find((space) => space.id === focus.space)?.machine) return null;
+    if (platform === "windows" && focus.cwd?.startsWith("/")) return null; // WSL
     const a = f && agents().find((x) => x.address === f);
     return a && ADAPTERS[a.app] ? { address: f, adapter: ADAPTERS[a.app] } : null;
   }
 
-  tick(cx) {
-    if (stale() || !this.shown()) return;
+  tick(cx, first = false) {
+    if (stale() || (!first && !this.shown())) return;
     const p = this.pick();
     if ((p?.address ?? null) !== this.term) { this.term = p?.address ?? null; cx.notify(); }
     // Drop terminals that are gone.
@@ -96,7 +97,7 @@ export default class WorkMap extends View {
     cx.spawn(async (cx) => {
       try {
         const now = Date.now();
-        if (!e.session || now - e.lookedAt > RELOOK_MS) {
+        if (!e.tried || now - e.lookedAt > (e.session ? RELOOK_MS : 3000)) {
           e.lookedAt = now;
           const term = terminals().find((x) => x.address === p.address);
           // Sessions other terminals already show are not this one's (two agents in one folder).
@@ -125,9 +126,10 @@ export default class WorkMap extends View {
     const e = this.entry;
     if (!this.term || !e) {
       this.animating = false;
-      const message = appWindow()?.platform === "windows"
+      const platform = appWindow()?.platform;
+      const message = platform === "macos" || platform === "windows"
         ? "Focus a local Claude Code, Codex, or supported OpenCode terminal to see its activity."
-        : "Work Map requires native Windows terminals.";
+        : "Work Map supports local macOS and native Windows terminals.";
       return root.child(this.note(t, message));
     }
     if (!this.board) {

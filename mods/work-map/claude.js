@@ -18,7 +18,9 @@ export async function find(term) {
   }
   // Claude's pid under this terminal, once found, is kept while its session file is there: no process listing every time.
   const known = (globalThis.__workMapClaude ??= new Map());
-  let s = sessions.find((x) => x.pid === term.pid) ?? sessions.find((x) => x.pid === known.get(term.pid));
+  let s = sessions.find((x) => x.pid === term.foreground?.pid)
+    ?? sessions.find((x) => x.pid === term.pid)
+    ?? sessions.find((x) => x.pid === known.get(term.pid));
   if (!s && sessions.length) {
     const procs = await processes();
     s = sessions.find((x) => under(procs, x.pid, term.pid));

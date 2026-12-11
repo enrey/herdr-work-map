@@ -1,34 +1,50 @@
 // Codex: its session is the rollout in ~/.codex/sessions that its process started in the terminal's folder.
 import { classify, shellStation } from "./classify.js";
 import { push, drop, finish, line, ts, readNew, emptyBoard } from "./board.js";
-import { processes, descendants, codexRollouts, codexRollout } from "./procs.js";
+import { mac, agentProcess, processes, codexRollouts, codexRollout } from "./procs.js";
+import { macFolder } from "./mac-data.js";
 import { terminals, home } from "herdr";
 import * as fs from "fs/promises";
 
 export const name = "Codex";
 
 const norm = (p) => String(p ?? "").replace(/^file:\/\/\/?/, "").replace(/\//g, "\\").replace(/\\+$/, "").toLowerCase();
+const folder = (p) => mac() ? macFolder(p) : norm(p);
 const isCodex = (p) => p.name === "codex.exe" || p.name === "codex";
 
 /** { id, path } of the rollout this terminal's Codex writes, or null. `claimed`: paths other terminals already use. */
-export async function find(term, claimed) {
-  return (await byTitle(term)) ?? (await byTime(term, claimed));
+export async function find(term, claimed = new Set()) {
+  const titleMatch = await byTitle(term, claimed);
+  if (titleMatch) return titleMatch;
+  return byTime(term, claimed);
 }
 
-// Codex titles its terminal "<thread name> | <folder>", and session_index.jsonl maps thread names to session ids.
-async function byTitle(term) {
-  const title = String(term.title ?? "").split(" | ")[0].trim();
+async function byTitle(term, claimed) {
+  const title = String(term.title ?? "").replace(/^[\s\u2800-\u28ff]+/u, "").trim();
   if (!title) return null;
-  let index = "";
+  let index;
   try { index = await fs.readFile(`${home()}/.codex/session_index.jsonl`, "utf8"); } catch { return null; }
-  let id = null;
-  for (const l of index.split("\n")) {
-    if (!l.includes(title)) continue;
-    try { const d = JSON.parse(l); if (d.thread_name === title) id = d.id; } catch {}
+
+  // A Codex title can have a trailing workspace name and a leading activity spinner.
+  const separator = title.lastIndexOf(" | ");
+  const headings = separator < 0 ? [title] : [title, title.slice(0, separator).trim()];
+  const matches = new Map(headings.map((heading) => [heading, new Set()]));
+  for (const line of index.split("\n")) {
+    if (!line) continue;
+    try {
+      const session = JSON.parse(line);
+      if (typeof session.id === "string" && /^[0-9a-f-]{36}$/i.test(session.id)) {
+        matches.get(session.thread_name)?.add(session.id);
+      }
+    } catch {}
   }
-  if (!id) return null;
-  const path = (await pathFromId(id)) ?? (await codexRollout(id));
-  return path ? { id: path, path } : null;
+  for (const ids of matches.values()) {
+    if (ids.size !== 1) continue;
+    const [id] = ids;
+    const path = (await pathFromId(id)) ?? (await codexRollout(id));
+    if (path && !claimed.has(path) && await fs.exists(path)) return { id: path, path };
+  }
+  return null;
 }
 
 // Session ids are UUIDv7: their first 48 bits are the creation time, so the day folder is known without a search.
@@ -49,20 +65,21 @@ async function pathFromId(id) {
 
 async function byTime(term, claimed) {
   const procs = await processes();
-  const mine = descendants(procs, term.pid).find(isCodex) ?? (isCodex(procs.get(term.pid) ?? {}) ? { pid: term.pid, ...procs.get(term.pid) } : null);
-  if (!mine) return null;
-  const dirs = new Set([norm(term.cwd), norm(term.foreground?.cwd)].filter(Boolean));
+  const mine = agentProcess(procs, term, isCodex);
+  if (!mine?.created) return null;
+  const dirs = new Set([folder(term.cwd), folder(term.foreground?.cwd)].filter(Boolean));
   // Only a session this Codex began: after it started, before any other terminal's Codex started.
   // A fresh Codex has none until its first message, and then shows an empty map, never another agent's.
   const later = terminals()
-    .filter((t) => t.address !== term.address && t.state === "live")
-    .map((t) => descendants(procs, t.pid).find(isCodex)?.created)
+    .filter((t) => t.address !== term.address && !t.address.includes("/") && t.state === "live")
+    .map((t) => agentProcess(procs, t, isCodex)?.created)
     .filter((c) => c && c > mine.created);
   const until = later.length ? Math.min(...later) : Infinity;
   const ours = (await codexRollouts())
-    .filter((r) => !claimed.has(r.path) && r.started >= mine.created - 5000 && r.started < until)
+    .filter((r) => !claimed.has(r.path) && r.started >= mine.created - 5000 && r.started < until
+      && (!mac() || dirs.has(folder(r.cwd))))
     // Its own folder first (Codex may run in another folder than the terminal's), then the newest (a /new starts another).
-    .sort((x, y) => (dirs.has(norm(y.cwd)) - dirs.has(norm(x.cwd))) || y.started - x.started);
+    .sort((x, y) => (dirs.has(folder(y.cwd)) - dirs.has(folder(x.cwd))) || y.started - x.started);
   return ours[0] ? { id: ours[0].path, path: ours[0].path } : null;
 }
 
