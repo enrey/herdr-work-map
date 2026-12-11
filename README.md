@@ -1,12 +1,14 @@
 # Work Map
 
-**See what your agent is doing.** Watch tool calls light up as they happen, follow the trail between them, and spot failures at a glance. Work Map brings live activity from the focused coding agent into Herdr Desktop.
+**See what your agent is doing.** Follow Claude Code, Codex, and OpenCode in Herdr Desktop. Watch tool calls light up as they happen, trace the path between them, and spot failures at a glance.
 
-![Work Map showing a sample coding session](preview.png)
+**Read your limits like a clock.** The optional Claude Code rings show how much of your five-hour and weekly allowance remains and when it resets.
+
+![Work Map follows Claude Code, Codex, and OpenCode. A sample Claude Code session shows live tool calls and 63% remaining in the five-hour window, with three hours to reset.](preview.png)
 
 ## Compatibility
 
-Use Herdr Desktop on native Windows. The package was checked with Herdr Desktop 0.1.21. Adapters read local Claude Code and Codex session files in their default locations. OpenCode support is for the IT2Code build with its local session service. Remote terminals, WSL terminals, and other OpenCode distributions are outside the supported setup.
+Use Herdr Desktop on native Windows. The package was checked with Herdr Desktop 0.1.21. Adapters read local Claude Code and Codex session files in their default locations. The OpenCode adapter requires a local service with a compatible session API and service descriptor. Use local Windows terminals.
 
 ## Install
 
@@ -31,7 +33,7 @@ The status line writes the rate-limit percentages and reset times received from 
 
 ## Local access
 
-Work Map reads local agent transcripts and session metadata, queries the Windows process table through PowerShell, and sends authenticated HTTP requests to the IT2Code loopback service when that adapter is in use. The service credential stays in memory. Activity and command summaries can appear in the panel. The optional Claude Code status line writes only rate-limit data and its timestamp.
+Work Map reads local agent transcripts and session metadata, queries the Windows process table through PowerShell, and sends authenticated HTTP requests to the OpenCode loopback service when that adapter is in use. The service credential stays in memory. Activity and command summaries can appear in the panel. The optional Claude Code status line writes only rate-limit data and its timestamp.
 
 ## Gallery package
 
