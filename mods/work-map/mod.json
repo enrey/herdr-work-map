@@ -1,0 +1,13 @@
+{
+  "place": "none",
+  "title": "Work Map",
+  "overlay": { "kind": "dialog", "width": 480, "height": 0.85 },
+  "palette": [
+    {
+      "title": "Work Map",
+      "command": "mod.open",
+      "args": { "name": "work-map" },
+      "words": "agent activity tools sessions"
+    }
+  ]
+}
