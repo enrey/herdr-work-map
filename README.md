@@ -6,9 +6,18 @@
 
 ![Work Map follows Claude Code, Codex, and OpenCode. A sample Claude Code session shows live tool calls and 63% remaining in the five-hour window, with three hours to reset.](preview.png)
 
-## Compatibility
+## What the map shows
 
-Use Herdr Desktop on native Windows. The package was checked with Herdr Desktop 0.1.21. Adapters read local Claude Code and Codex session files in their default locations. The OpenCode adapter requires a local service with a compatible session API and service descriptor. Use local Windows terminals.
+- **Limits, clockwise.** The rings show how much allowance remains while the clock hand shows how far you are into the limit window. Hover a ring for the percentage left and time to reset. Codex uses the limits reported by its session. Claude Code uses the [optional status line](#optional-claude-code-usage-rings).
+- **Model and context size.** The center shows the active model and the latest reported input-token count. When the session also exposes the model's context window size, Work Map shows the percentage used.
+
+## Supported agents
+
+- **Claude Code** reads local session logs from their default location.
+- **Codex** reads local session rollouts from their default location.
+- **OpenCode** connects to a local service with a compatible session API and service descriptor.
+
+Use local terminals in Herdr Desktop on native Windows. The package was checked with Herdr Desktop 0.1.21.
 
 ## Install
 
