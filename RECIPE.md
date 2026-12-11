@@ -20,13 +20,13 @@ See what your agent is doing. Follow Claude Code, Codex, and OpenCode on a radia
 
 - One Herdr mod called `work-map` with `place: "none"`, a dialog overlay and a palette entry for `mod.open`. Render the map with GPUI elements, SVG station icons, and `PathBuilder` strokes. Use `focused()`, `spaces()`, `agents()` and `terminals()` to select the local agent. Use `theme()` for colors and `window()` for platform and visibility.
 - Keep one session board per terminal in memory. Classify tool events into stations, track the running calls by ID, and retain counts and recent route legs. Poll the active session roughly once a second and periodically resolve the session again after resets or switches.
-- Claude Code reads process-linked session metadata and tails JSONL under `~/.claude/projects`. Codex resolves a rollout under `~/.codex/sessions` from its thread title or the local process start time and folder. Both use a PowerShell helper for the local process tree, and Codex also uses it for recent rollout discovery.
-- The OpenCode adapter reads a local service descriptor, then fetches session and message records over loopback HTTP. The optional Node.js Claude Code status line writes the limit snapshot that drives the rings.
+- Claude Code reads process-linked session metadata and tails JSONL under `~/.claude/projects`. Codex resolves a rollout under `~/.codex/sessions` from its thread title or the local process start time and folder. On macOS, use `ps` for the process tree and read Codex thread metadata from its local SQLite database. On Windows, use the PowerShell helper for the process tree and recent rollout discovery.
+- The OpenCode adapter reads session and tool metadata directly from the default SQLite database on macOS. On Windows, it reads a local service descriptor and fetches session and message records over loopback HTTP. The optional Node.js Claude Code status line writes the limit snapshot that drives the rings.
 
 ## Watch out
 
-- Start with native Windows terminals and default agent session paths. OpenCode session access requires a compatible local API and service descriptor. The optional rings share a single rate snapshot per Windows user.
-- Match sessions to terminal identity as well as folder. Two terminals can run agents in the same folder. A fresh terminal can legitimately have no session. Pause live reads when the window is hidden and skip them during `herdr-app check`.
+- Use local macOS or native Windows terminals and default agent session paths. On Windows, OpenCode requires a compatible local API and service descriptor. The optional rings share a single rate snapshot per OS user.
+- Match sessions to terminal identity as well as folder. Two terminals can run agents in the same folder. A fresh terminal can legitimately have no session. Load once when the dialog opens, pause periodic reads when the window is hidden, and skip session reads during `herdr-app check`.
 - Render text as short single-line labels. For a public preview, use synthetic labels and sample activity so a screenshot contains no real transcript or command data.
 
 ## Done when

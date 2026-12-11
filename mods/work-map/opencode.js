@@ -5,7 +5,8 @@ import * as fs from "fs/promises";
 import { home } from "herdr";
 import { classify, shellStation } from "./classify.js";
 import { push, finish, line, emptyBoard } from "./board.js";
-import { processes, descendants } from "./procs.js";
+import { mac, processes, descendants } from "./procs.js";
+import { findMacSession, macMessages } from "./opencode-mac.js";
 
 export const name = "OpenCode";
 
@@ -39,6 +40,7 @@ const norm = (p) => String(p ?? "").replace(/\//g, "\\").replace(/\\+$/, "").toL
 
 /** The session this terminal shows: its title is "IT2Code | <session title>". */
 export async function find(term, claimed = new Set()) {
+  if (mac()) return findMacSession(term, claimed);
   const title = String(term.title ?? "").split(" | ").slice(1).join(" | ").trim();
   const dirs = new Set([norm(term.cwd), norm(term.foreground?.cwd)].filter(Boolean));
   const sessions = data(await api("/api/session"));
@@ -59,6 +61,12 @@ export async function find(term, claimed = new Set()) {
 
 /** Reads the newest messages and rebuilds the board from every message seen so far. */
 export async function read(b) {
+  if (mac()) {
+    const messages = await macMessages(b.path);
+    Object.assign(b, emptyBoard(b.path));
+    for (const message of messages) onMessage(b, message);
+    return true;
+  }
   if (!b.msgs) {
     b.msgs = new Map();
     let cursor = null, n = 0;
